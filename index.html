@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Document</title>
+</head>
+<body>
+    <textarea id="html-input" rows="8" cols="80" placeholder="Paste your HTML here..."></textarea>
+    <br/>
+    <input type="text" id="row-selector-input" placeholder="Row CSS Selector"/>
+    <div id="attributes-list">
+        <template id="attr-item-template">
+            <div class="attribute-item">
+                <input class="attr-name-display" type="text"/>
+                <input class="attr-query-display" type="text"/>
+                <button class="remove-attr-btn">Remove</button>
+            </div>
+        </template>
+    </div>
+    <div>
+        <input id="attr-name-input" type="text" placeholder="Attribute name (CSV header)" />
+        <input id="attr-selector-input" type="text" placeholder="CSS Selector"/>
+        <button id="add-attr-btn">Add Attribute</button>
+    </div>
+    <button id="remove-all-attr-btn" >Delete Attributes</button>
+    <button id="generate-btn" onclick="generateCSV()">Generate CSV</button>
+    <br/>
+    <textarea id="csv-output" rows="8" cols="80" readonly></textarea>
+
+    <script>
+        const attributes = [];
+        // DOM elements
+        const $addAttrBtn = document.getElementById('add-attr-btn');
+        const $attrNameInput = document.getElementById('attr-name-input');
+        const $attrSelectorInput = document.getElementById('attr-selector-input');
+        const $attributesList = document.getElementById('attributes-list');
+        const $attrItemTemplate = document.getElementById('attr-item-template');
+        // Functions
+        function removeScreenReaderOnlyNodes(root) {
+            // Remove nodes with font-size:0, line-height:0, width:0, height:0, display:none, visibility:hidden, aria-hidden, sr-only classes, etc.
+            const allElements = root.querySelectorAll('.sr-only').forEach(el => el.remove());
+
+               
+        }
+
+        function generateCSV() {
+            const htmlString = document.getElementById('html-input').value;
+            const rowSelector = document.getElementById('row-selector-input').value;
+
+            // Parse HTML
+            const parser = new DOMParser();
+            const doc = parser.parseFromString(htmlString, 'text/html');
+
+            console.log(doc);
+
+            // Select rows
+            const rows = doc.querySelectorAll(rowSelector);
+
+            // Prepare CSV
+            const csvRows = [];
+            // Header
+            const headers = attributes.map(attr => attr.name);
+            csvRows.push(headers.join(','));
+
+            console.log(rows);
+            // Data rows
+            rows.forEach(row => {
+                const rowData = attributes.map(attr => {
+                    const el = row.querySelector(attr.selector);
+                    if (el) {
+                        // Remove screen reader only nodes from this el before extracting textContent
+                        removeScreenReaderOnlyNodes(el);
+                        return el.textContent.trim();
+                    } else {
+                        return "";
+                    }
+                });
+                csvRows.push(rowData.join(','));
+            });
+
+            // Output CSV
+            document.getElementById('csv-output').value = csvRows.join('\n');
+        }
+
+        function addAttribute(name, selector) {
+            const $attr = $attrItemTemplate.content.cloneNode(true);
+            const attr = {
+                name,
+                selector,
+                domNode: $attr
+            };
+            
+            $attr.querySelector('.attr-name-display').value = name;
+            $attr.querySelector('.attr-query-display').value = selector;
+            $attr.querySelector('.attr-query-display').addEventListener('change', (e) => {
+                attr.selector = e.target.value;
+            });
+            $attr.querySelector('.attr-name-display').addEventListener('change', (e) => {
+                attr.name = e.target.value;
+            });
+            $attr.querySelector('.remove-attr-btn').addEventListener('click', (e) => {
+                $attr.remmove()
+                const index = attributes.indexOf(attr);
+                if (index !== -1) {
+                    data.splice(index, 1);
+                }
+            });
+
+            attributes.push(attr);
+            $attributesList.appendChild($attr);
+            console.log(attributes);
+            
+        }
+        function removeAttr(attr) {
+
+            // Remove from array
+            const index = attributes.indexOf(attr);
+            if (index !== -1) {
+            data.splice(index, 1);
+            }
+
+            // Remove from DOM
+            item.remove();
+        }
+
+        // Clear all attributes
+        document.getElementById('remove-all-attr-btn').addEventListener('click', () => {
+            attributes.length = 0; // Clear array
+            $attributesList.innerHTML = ''; // Clear DOM
+        });
+
+        // Event Listeners
+        $addAttrBtn.addEventListener('click', () => {
+            const name = $attrNameInput.value.trim();
+            const selector = $attrSelectorInput.value.trim();
+            if (!name){
+                alert('Attribute name is required');
+                return;
+            }else if (!selector){
+                alert('CSS Selector is required');
+                return;
+            }
+
+            addAttribute(name, selector);
+            $attrNameInput.value = '';
+            $attrSelectorInput.value = '';
+
+        });
+    </script>
+</body>
+</html>
